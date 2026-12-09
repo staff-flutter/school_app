@@ -456,6 +456,7 @@ class _SchoolManagementViewState extends State<SchoolManagementView> {
       case 'administrator':  return Icons.settings;
       case 'accountant':     return Icons.calculate;
       case 'parent':         return Icons.family_restroom;
+      case 'driver':         return Icons.directions_bus;
       default:               return Icons.person;
     }
   }
@@ -1785,7 +1786,7 @@ class _SchoolManagementViewState extends State<SchoolManagementView> {
 
     const roles = [
       'all', 'correspondent', 'teacher', 'principal',
-      'viceprincipal', 'administrator', 'accountant', 'parent'
+      'viceprincipal', 'administrator', 'accountant', 'parent' ,'driver'
     ];
 
     void loadWithRole(String role) {
@@ -2671,7 +2672,7 @@ class _SchoolManagementViewState extends State<SchoolManagementView> {
 
     const validRoles = [
       'correspondent', 'teacher', 'principal', 'viceprincipal',
-      'administrator', 'accountant', 'parent'
+      'administrator', 'accountant', 'parent','driver'
     ];
     String? selectedRole;
 
@@ -2719,7 +2720,11 @@ class _SchoolManagementViewState extends State<SchoolManagementView> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                _field(phoneCtrl, 'Phone'),
+                _field(
+                  phoneCtrl,
+                  'Phone',
+                  keyboardType: TextInputType.phone,
+                ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   isExpanded: true,
@@ -2779,9 +2784,21 @@ class _SchoolManagementViewState extends State<SchoolManagementView> {
             if (selectedRole == null) {
               Get.snackbar('Error', 'Please select a role'); return;
             }
+            // ✅ Phone number validation
+            final phone = phoneCtrl.text.trim();
+            if (phone.length != 10 || !RegExp(r'^[0-9]{10}$').hasMatch(phone)) {
+              Get.snackbar(
+                'Invalid Phone',
+                'Phone number has to be 10 digits',
+                backgroundColor: _DS.danger,
+                colorText: Colors.white,
+                snackPosition: SnackPosition.TOP,
+              );
+              return;
+            }
             await userController.createUser(
               email: emailCtrl.text, userName: userNameCtrl.text,
-              password: passwordCtrl.text, phoneNo: phoneCtrl.text,
+              password: passwordCtrl.text, phoneNo: phone,
               schoolId: selectedSchoolId!,
               schoolCode: selectedSchoolCode,
               role: selectedRole!,
@@ -2793,13 +2810,14 @@ class _SchoolManagementViewState extends State<SchoolManagementView> {
               ? const SizedBox(width: 18, height: 18,
               child: CircularProgressIndicator(strokeWidth: 2))
               : const Text('Create'),
-        )),
+        )
+        ),
       ],
     ));
   }
   void _showAssignRoleDialog(Map<String, dynamic> user) {
     final validRoles = ['correspondent','teacher','principal','viceprincipal',
-      'administrator','parent','accountant'];
+      'administrator','parent','accountant','driver'];
     String selectedRole = validRoles.contains(user['role']) ? user['role'] : 'correspondent';
 
     Get.dialog(AlertDialog(

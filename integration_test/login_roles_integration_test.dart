@@ -36,7 +36,7 @@ final List<TestUser> testUsers = [
   TestUser(role: 'principal',     email: 'principal5@gmail.com',     password: 'principal5@123', logoutKey: 'admin_logout_button'),
   TestUser(role: 'viceprincipal', email: 'viceprincipal5@gmail.com', password: 'viceprincipal5@123', logoutKey: 'admin_logout_button'),
   TestUser(role: 'teacher',       email: 'kamalateacher@gmail.com',       password: 'kamalateacher@123', logoutKey: 'admin_logout_button'),
-  TestUser(role: 'parent',        email: 'parentofkiran@gmail.com',              password: 'parentofkiran@123', logoutKey: 'parent_logout_button'),
+  TestUser(role: 'parent',        email: 'parentofshorya@gmail.com',              password: 'parentofshorya@123', logoutKey: 'parent_logout_button'),
 ];
 /// -----------------------------------------------------------------------
 /// 2. Reusable login helper — avoids repeating the same steps 7 times.
@@ -168,6 +168,9 @@ Future<void> completeParentPostLoginSteps(WidgetTester tester) async {
 Future<void> performLogout(WidgetTester tester, String logoutKey) async {
   final logoutButton = find.byKey(Key(logoutKey));
   expect(logoutButton, findsOneWidget, reason: 'Logout button not found — was login successful?');
+
+  await tester.ensureVisible(logoutButton);   // <-- add this
+  await tester.pumpAndSettle();               // <-- and this
 
   await tester.tap(logoutButton);
   await tester.pumpAndSettle();

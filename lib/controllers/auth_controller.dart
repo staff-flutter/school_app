@@ -51,6 +51,8 @@ class AuthController extends GetxController {
 
     if (token != null && userData != null) {
       try {
+        _apiService.setToken(token); // <--- ADD THIS LINE TO ATTACH THE SAVED TOKEN
+
         user.value = User.fromJson(userData);
         if (schoolData != null) {
           userSchool.value = Map<String, dynamic>.from(schoolData);
@@ -99,7 +101,6 @@ class AuthController extends GetxController {
       }
     }
   }
-
   bool hasPermission(String permission) {
     if (user.value == null) return false;
     return RolePermissions.hasPermission(user.value!.role, permission);
@@ -202,6 +203,7 @@ class AuthController extends GetxController {
 
         Get.snackbar('Success', response.data['message']);
         await NotificationService().init();
+        await _initSchoolData();
         navigateBasedOnRole();
       } else {
         final errorMsg = response.data['message'] ?? 'Login failed';
@@ -217,6 +219,52 @@ class AuthController extends GetxController {
       }
       errorMessage(errorMsg);
       Get.snackbar('Error', errorMsg);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> register({
+    required String userName,
+    required String email,
+    required String phoneNo,
+    required String password,
+  }) async {
+    try {
+      isLoading.value = true;
+      errorMessage('');
+
+      final response = await _apiService.post(
+        ApiConstants.createUser, // Updated from ApiConstants.register to ApiConstants.createUser
+        skipAuth: true,
+        data: {
+          'userName': userName,
+          'email': email,
+          'phoneNo': phoneNo,
+          'password': password,
+          'role': 'correspondent', // forced by default
+        },
+      );
+
+      if (response.data['ok'] == true) {
+        Get.back(); // back to login
+        Get.snackbar('Success',
+            response.data['message']?.toString() ?? 'Account created. Please log in.',
+            backgroundColor: Colors.green, colorText: Colors.white);
+      } else {
+        final msg = response.data['message'] ?? 'Failed to create account';
+        errorMessage(msg);
+        Get.snackbar('Error', msg);
+      }
+    } catch (e) {
+      String msg = 'Failed to create account';
+      if (e is DioException && e.response?.data is Map) {
+        msg = e.response?.data['message'] ?? msg;
+      } else {
+        msg = e.toString().replaceAll('Exception: ', '');
+      }
+      errorMessage(msg);
+      Get.snackbar('Error', msg);
     } finally {
       isLoading.value = false;
     }
@@ -282,7 +330,8 @@ class AuthController extends GetxController {
     if (_isNavigating || user.value == null) return;
     _isNavigating = true;
 
-    final userRole = user.value!.role.toLowerCase();
+    final userRole = user.value!.role.trim().toLowerCase();
+    debugPrint('NAVIGATE ROLE => "$userRole"'); // check this in your console
 
     Future.delayed(Duration.zero, () {
       switch (userRole) {
@@ -293,13 +342,14 @@ class AuthController extends GetxController {
         case 'parent':
           Get.offAllNamed('/my-children');
           break;
+        case 'driver':
+          Get.offAllNamed(AppRoutes.TRANSPORTATION_ANALYTICS_DASHBOARD);
+          break; // was missing
         case 'principal':
         case 'administrator':
         case 'viceprincipal':
         case 'teacher':
         case 'student':
-          Get.offAllNamed(AppRoutes.ATTENDANCE_DASHBOARD);
-          break;
         default:
           Get.offAllNamed(AppRoutes.ATTENDANCE_DASHBOARD);
       }
@@ -382,7 +432,11 @@ class AuthController extends GetxController {
       Get.delete<TimetableController>(force: true);
       Get.delete<AnnouncementController>(force: true);
       Get.delete<AcademicsController>(force: true);
-      Get.delete<SchoolController>(force: true);
+      if (Get.isRegistered<SchoolController>()) {
+        final sc = Get.find<SchoolController>();
+        sc.selectedSchool.value = null;
+        sc.clearSessionData();
+      }
       if (Get.isRegistered<NotificationController>()) {
         Get.delete<NotificationController>(force: true);
       }
@@ -561,4 +615,17 @@ class AuthController extends GetxController {
     await refreshUserData();
     await fetchUserSchoolInfo();
   }
-}
+
+  Future<void> _initSchoolData() async {
+    final sc = Get.isRegistered<SchoolController>()
+        ? Get.find<SchoolController>()
+        : Get.put(SchoolController(), permanent: true);
+
+    sc.selectedSchool.value = null;
+    sc.clearSessionData();
+    await sc.getAllSchools(forceRefresh: true);
+
+    if (sc.selectedSchool.value == null && sc.schools.isNotEmpty) {
+      sc.selectedSchool.value = sc.schools.first;
+    }
+  }}

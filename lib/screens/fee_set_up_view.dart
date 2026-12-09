@@ -128,6 +128,7 @@ class _FeeSetupViewState extends State<FeeSetupView> {
     final nameCtrl = TextEditingController(text: head['feeHead']?.toString() ?? '');
     bool isTerm = head['isTerm'] == true;
     String term = head['associatedTerm']?.toString() ?? _kTerms.first;
+    final modules = _readModules(head);
     final formKey = GlobalKey<FormState>();
 
     Get.bottomSheet(
@@ -190,6 +191,13 @@ class _FeeSetupViewState extends State<FeeSetupView> {
                       );
                     }).toList(),
                   ),
+                const SizedBox(height: 16),
+                _modulePicker(
+                  selected: modules,
+                  onToggle: (m) => setSheetState(() {
+                    modules.contains(m) ? modules.remove(m) : modules.add(m);
+                  }),
+                ),
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
@@ -213,6 +221,7 @@ class _FeeSetupViewState extends State<FeeSetupView> {
                             'feeHead': nameCtrl.text.trim(),
                             'associatedTerm': isTerm ? term : null,
                             'isTerm': isTerm,
+                            'modules': List<String>.from(modules),
                           };
                         }
                         return h;
@@ -280,6 +289,8 @@ class _FeeSetupViewState extends State<FeeSetupView> {
     final nameCtrl = TextEditingController();
     bool isTerm = false;
     String term = _kTerms.first;
+
+    final modules = <String>[];
     final formKey = GlobalKey<FormState>();
 
     Get.bottomSheet(
@@ -365,6 +376,7 @@ class _FeeSetupViewState extends State<FeeSetupView> {
                           'feeHead': nameCtrl.text.trim(),
                           'associatedTerm': isTerm ? term : null,
                           'isTerm': isTerm,
+                          'modules': List<String>.from(modules),
                         },
                       ];
                       _isBusy.value = true;
@@ -526,6 +538,7 @@ class _FeeSetupViewState extends State<FeeSetupView> {
   }
 
   Widget _buildConfigHeadRow(Map<String, dynamic> head) {
+    final mods = _readModules(head);
     final name = head['feeHead']?.toString() ?? '';
     final isTerm = head['isTerm'] == true;
     final term = head['associatedTerm']?.toString();
@@ -539,38 +552,58 @@ class _FeeSetupViewState extends State<FeeSetupView> {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: selected ? _kBlue.withOpacity(0.4) : _kBlueBorder),
       ),
-      child: Row(children: [
-        Checkbox(
-          value: selected,
-          activeColor: _kBlue,
-          onChanged: selectedClass == null ? null : (_) => _toggleHeadForClass(name),
-        ),
-        Expanded(
-          child: Text(name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _kBlueDark)),
-        ),
-        if (isTerm && term != null)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            margin: const EdgeInsets.only(right: 4),
-            decoration: BoxDecoration(color: _kSuccessBg, borderRadius: BorderRadius.circular(6)),
-            child: Text(_termLabel(term),
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _kSuccess)),
-          ),
-        GestureDetector(
-          onTap: () => _showEditHeadSheet(head),
-          child: Padding(
-            padding: const EdgeInsets.all(6),
-            child: Icon(Icons.edit_rounded, color: _kBlue, size: 16),
-          ),
-        ),
-        GestureDetector(
-          onTap: () => _deleteHead(head),
-          child: const Padding(
-            padding: EdgeInsets.all(6),
-            child: Icon(Icons.delete_outline_rounded, color: _kDanger, size: 16),
-          ),
-        ),
-      ]),
+      child: Column(
+        children: [
+          Row(children: [
+            Checkbox(
+              value: selected,
+              activeColor: _kBlue,
+              onChanged: selectedClass == null ? null : (_) => _toggleHeadForClass(name),
+            ),
+            Expanded(
+              child: Text(name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _kBlueDark)),
+            ),
+            if (isTerm && term != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                margin: const EdgeInsets.only(right: 4),
+                decoration: BoxDecoration(color: _kSuccessBg, borderRadius: BorderRadius.circular(6)),
+                child: Text(_termLabel(term),
+                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _kSuccess)),
+              ),
+            GestureDetector(
+              onTap: () => _showEditHeadSheet(head),
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Icon(Icons.edit_rounded, color: _kBlue, size: 16),
+              ),
+            ),
+            GestureDetector(
+              onTap: () => _deleteHead(head),
+              child: const Padding(
+                padding: EdgeInsets.all(6),
+                child: Icon(Icons.delete_outline_rounded, color: _kDanger, size: 16),
+              ),
+            ),
+          ]),
+          if (mods.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 12, right: 12, bottom: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(spacing: 6, runSpacing: 6, children: mods.map((m) => Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: _kBlue.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(_kModules[m] ?? m,
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _kBlue)),
+                )).toList()),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -662,4 +695,57 @@ class _FeeSetupViewState extends State<FeeSetupView> {
     // _classHeads/_amountControllers stay empty until a class is picked
     // again — everAll() will re-trigger _loadClassAmounts() once it is.
   }
-}
+
+// Keys must match exactly what the backend/website stores
+  static const _kModules = <String, String>{
+    'HOMEWORK': 'Homework',
+    'MARKS': 'Marks',
+    'CLUB': 'Club',
+    'ANNOUNCEMENT': 'Announcement',
+    'TIMETABLE': 'Timetable',
+    'ATTENDANCE': 'Attendance',
+  };
+  List<String> _readModules(Map<String, dynamic> head) =>
+      ((head['modules'] as List?) ?? const [])
+          .map((e) => e.toString().toUpperCase())
+          .toSet()
+          .toList();
+  Widget _modulePicker({
+    required List<String> selected,
+    required void Function(String) onToggle,
+  }) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: const [
+        Icon(Icons.lock_open_rounded, size: 14, color: _kBlueMuted),
+        SizedBox(width: 6),
+        Text('UNLOCKED MODULES',
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _kBlueMuted)),
+      ]),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8, runSpacing: 8,
+        children: _kModules.entries.map((e) {
+          final sel = selected.contains(e.key);
+          return GestureDetector(
+            onTap: () => onToggle(e.key),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: sel ? _kBlue : Colors.white,
+                borderRadius: BorderRadius.circular(100),
+                border: Border.all(color: sel ? _kBlue : _kBlueBorder),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (sel) const Icon(Icons.check, size: 12, color: Colors.white),
+                if (sel) const SizedBox(width: 4),
+                Text(e.value,
+                    style: TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w600,
+                        color: sel ? Colors.white : _kBlueMuted)),
+              ]),
+            ),
+          );
+        }).toList(),
+      ),
+    ]);
+  }}

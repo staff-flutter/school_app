@@ -1,4 +1,4 @@
-package com.lms.school_app
+package com.school_app.app
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/main_navigation_controller.dart';
+import '../controllers/notification_controller.dart';
 
 class AnimatedNavBar extends StatelessWidget {
   const AnimatedNavBar({super.key});
@@ -33,7 +34,7 @@ class AnimatedNavBar extends StatelessWidget {
               offset: const Offset(0, 12),
             ),
             BoxShadow(
-              color: const Color(0xffC4B5FD).withOpacity(.35),
+              color: const Color(0xff4A90E2).withOpacity(.18),
               blurRadius: 40,
               offset: const Offset(0, 18),
             ),
@@ -56,8 +57,8 @@ class AnimatedNavBar extends StatelessWidget {
                 /// GLASS BASE
                 gradient: LinearGradient(
                   colors: [
-                    Colors.white.withOpacity(.55),
-                    const Color(0xffE9D5FF).withOpacity(.28),
+                    Colors.white.withOpacity(.65),
+                    const Color(0xffDCEBFB).withOpacity(.40),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -104,11 +105,15 @@ class AnimatedNavBar extends StatelessWidget {
                         final isSelected =
                             controller.selectedIndex.value == index;
                         final item = items[index];
-
+                        final isNotif = item.label.toLowerCase() == 'notifications';
+                        final badgeCount = isNotif && Get.isRegistered<NotificationController>()
+                            ? Get.find<NotificationController>().unreadCount.value
+                            : 0;
                         return Flexible(
                           child: _NavItem(
                             icon: _getIcon(item.label),
                             isSelected: isSelected,
+                            badgeCount: badgeCount,
                             onTap: () => controller.onItemTapped(index),
                           ),
                         );
@@ -133,9 +138,11 @@ class AnimatedNavBar extends StatelessWidget {
       case 'subscription': return Icons.subscriptions_rounded;
       case 'attendance': return Icons.how_to_reg_rounded;
       case 'clubs': return Icons.groups_rounded;
+      case 'notifications': return Icons.notifications_rounded;
       case 'homework': return Icons.assignment_rounded;
       case 'timetable': return Icons.schedule_rounded;
       case 'my classes': return Icons.class_rounded;
+      case 'bus trip':return Icons.directions_bus_rounded;
       default: return Icons.grid_view_rounded;
     }
   }
@@ -148,12 +155,14 @@ class AnimatedNavBar extends StatelessWidget {
 class _NavItem extends StatelessWidget {
   final IconData icon;
   final bool isSelected;
+  final int badgeCount;
   final VoidCallback onTap;
 
   const _NavItem({
     required this.icon,
     required this.isSelected,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   @override
@@ -186,7 +195,7 @@ class _NavItem extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Color(0xffDDD6FE), // light highlight
+                      Color(0xff8EC5F5),  // light highlight
                       Color(0xff4A90E2),
                       Color(0xff6FD3F7), // deep vibrant
                     ],
@@ -267,6 +276,30 @@ class _NavItem extends StatelessWidget {
                 ),
               ),
             ),
+            if (badgeCount > 0)
+              Positioned(
+                top: 10,
+                right: 14,
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE51A1A),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.white, width: 1.5),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    badgeCount > 99 ? '99+' : '$badgeCount',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      height: 1,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

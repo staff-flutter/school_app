@@ -140,8 +140,10 @@ class TransportController extends GetxController {
   /// (documents_0, documents_1, ...).
   Future<bool> createDriver({
     required String schoolId,
-    String? name,
-    String? phone,
+    required String userName,
+    required String password,
+    String? phoneNo,
+    String? email,
     String? assignedBusId,
     String? dateOfBirth,
     String? joinedDate,
@@ -156,8 +158,10 @@ class TransportController extends GetxController {
 
       final formData = FormData.fromMap({
         'schoolId': schoolId,
-        if (name != null) 'name': name,
-        if (phone != null) 'phone': phone,
+        'userName': userName,
+        if (email != null) 'email': email,
+        'password': password,
+        if (phoneNo != null) 'phoneNo': phoneNo,
         if (assignedBusId != null) 'assignedBusId': assignedBusId,
         if (dateOfBirth != null) 'dateOfBirth': dateOfBirth,
         if (joinedDate != null) 'joinedDate': joinedDate,
@@ -202,17 +206,26 @@ class TransportController extends GetxController {
   Future<void> getDrivers({String? schoolId, String? status, String? search}) async {
     try {
       isLoading.value = true;
-      final response = await _apiService.get(
-        ApiConstants.getAllDrivers,
-        queryParameters: {
-          if (schoolId != null) 'schoolId': schoolId,
-          if (status != null) 'status': status,
-          if (search != null) 'search': search,
-        },
-      );
+
+      if (schoolId == null || schoolId.isEmpty) {
+        drivers.clear();
+        return;
+      }
+
+      final response = await _apiService.get('${ApiConstants.getDriverUsers}/$schoolId');
 
       if (response.data['ok'] == true) {
-        drivers.value = List<Map<String, dynamic>>.from(response.data['data'] ?? []);
+        var list = List<Map<String, dynamic>>.from(response.data['data'] ?? []);
+
+        // The user endpoint has no search/status params, so filter locally.
+        final q = search?.trim().toLowerCase() ?? '';
+        if (q.isNotEmpty) {
+          list = list.where((u) =>
+          (u['userName'] ?? '').toString().toLowerCase().contains(q) ||
+              (u['phoneNo'] ?? '').toString().toLowerCase().contains(q) ||
+              (u['email'] ?? '').toString().toLowerCase().contains(q)).toList();
+        }
+        drivers.value = list;
       } else {
         _showSnackbar('Error', response.data['message'] ?? 'Failed to load drivers', AppTheme.errorRed);
       }
@@ -477,15 +490,22 @@ class TransportController extends GetxController {
     try {
       isLoading.value = true;
       final response = await _apiService.get('${ApiConstants.getBusDropdown}/$schoolId');
-
+      print('BUS DROPDOWN schoolId=$schoolId status=${response.statusCode} data=${response.data}');
       if (response.data['ok'] == true) {
+        print("busdropdown:$response");
         busDropdown.value = List<Map<String, dynamic>>.from(response.data['data'] ?? []);
       } else {
         _showSnackbar('Error', response.data['message'] ?? 'Failed to load bus dropdown', AppTheme.errorRed);
       }
     } catch (e) {
-     // _showSnackbar('Error', _errorMessage(e, 'An error occurred while loading bus dropdown'), AppTheme.errorRed);
-    } finally {
+  if (e is DioException) {
+  debugPrint('BUS DROPDOWN ERROR url=${e.requestOptions.uri} '
+  'status=${e.response?.statusCode} body=${e.response?.data}');
+  } else {
+  debugPrint('BUS DROPDOWN ERROR $e');
+  }
+  _showSnackbar('Error', _errorMessage(e, 'Could not load buses'), AppTheme.errorRed);
+  } finally  {
       isLoading.value = false;
     }
   }

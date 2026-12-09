@@ -6,7 +6,8 @@ import 'package:school_app/controllers/transport_controller.dart';
 class TransportBinding extends Bindings {
   @override
   void dependencies() {
-    Get.lazyPut<TransportController>(() => TransportController());
-
+    if (!Get.isRegistered<TransportController>()) {
+      Get.put<TransportController>(TransportController(), permanent: true);
+    }
   }
 }

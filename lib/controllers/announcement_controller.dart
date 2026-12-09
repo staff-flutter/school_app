@@ -51,6 +51,7 @@ class AnnouncementController extends GetxController {
         
       }
     });
+
   }
 
   bool _hasPermission(List<String> allowedRoles) {

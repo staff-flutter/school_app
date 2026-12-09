@@ -10,7 +10,7 @@ import 'package:school_app/models/student_model.dart';
 
 import '../controllers/school_controller.dart';
 import 'admission_form_detail_view.dart';
-
+import 'package:flutter/services.dart';
 class AdmissionBillBookView extends StatefulWidget {
   const AdmissionBillBookView({super.key});
 
@@ -231,7 +231,6 @@ class _AdmissionBillBookViewState extends State<AdmissionBillBookView> {
       missing.add('Date of Birth (invalid format — please use the date picker)');
     }
     if (_ageController.text.trim().isEmpty) missing.add('Age');
-    if (_mobileNumberController.text.trim().isEmpty) missing.add('Mobile Number');
     if (_academicYearController.text.trim().isEmpty) missing.add('Academic Year');
     if (_fatherNameController.text.trim().isEmpty) missing.add("Father's Name");
     if (_motherNameController.text.trim().isEmpty) missing.add("Mother's Name");
@@ -242,6 +241,16 @@ class _AdmissionBillBookViewState extends State<AdmissionBillBookView> {
       );
       return false;
     }
+
+    // ✅ Mobile number validation — separate check so it gets its own clear message
+    final mobile = _mobileNumberController.text.trim();
+    if (mobile.isEmpty || mobile.length != 10 || !RegExp(r'^[0-9]{10}$').hasMatch(mobile)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Mobile number has to be 10 digits')),
+      );
+      return false;
+    }
+
     return true;
   }
 
@@ -1161,8 +1170,13 @@ class _AdmissionBillBookViewState extends State<AdmissionBillBookView> {
           ],
         ),
         const SizedBox(height: 8),
-        _buildUnderlinedField(_mobileNumberController, 'Mobile Number'),
-        const SizedBox(height: 12),
+        _buildUnderlinedField(
+          _mobileNumberController,
+          'Mobile Number',
+          keyboardType: TextInputType.phone,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          maxLength: 10,
+        ),        const SizedBox(height: 12),
         _buildUnderlinedField(_currentAddressController, 'Current Address'),
         const SizedBox(height: 8),
         Row(
@@ -1297,13 +1311,18 @@ class _AdmissionBillBookViewState extends State<AdmissionBillBookView> {
       TextEditingController controller,
       String hint, {
         TextInputType? keyboardType,
+        List<TextInputFormatter>? inputFormatters,
+        int? maxLength,
       }) {
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
+      maxLength: maxLength,
       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
       decoration: InputDecoration(
         labelText: hint,
+        counterText: '', // hides the little "0/10" counter under the underline
         labelStyle: const TextStyle(fontSize: 12, color: Colors.black54, fontWeight: FontWeight.normal),
         floatingLabelBehavior: FloatingLabelBehavior.always,
         enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: Colors.black38, width: 1)),

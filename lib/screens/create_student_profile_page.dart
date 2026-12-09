@@ -1561,11 +1561,32 @@ class _CreateStudentProfilePageState extends State<CreateStudentProfilePage>
               child: Column(children: [
                 _field(_mobileCtrl, 'Mobile Number',
                     keyboard: TextInputType.phone,
-                    icon: Icons.phone_rounded),
+                    icon: Icons.phone_rounded,
+                    required: true,
+                    formatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(10),
+                    ],
+                    validator: (v) {
+                      final val = v?.trim() ?? '';
+                      if (val.isEmpty) return 'Mobile number is required';
+                      if (val.length != 10) return 'Mobile number must be 10 digits';
+                      return null;
+                    }),
                 _divider(),
                 _field(_altMobileCtrl, 'Alternate Mobile',
                     keyboard: TextInputType.phone,
-                    icon: Icons.phone_callback_outlined),
+                    icon: Icons.phone_callback_outlined,
+                    formatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(10),
+                    ],
+                    validator: (v) {
+                      final val = v?.trim() ?? '';
+                      if (val.isEmpty) return null; // optional field
+                      if (val.length != 10) return 'Alternate mobile must be 10 digits';
+                      return null;
+                    }),
                 _divider(),
                 _field(_emailCtrl, 'Email',
                     keyboard: TextInputType.emailAddress,

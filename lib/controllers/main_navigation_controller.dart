@@ -1,9 +1,23 @@
 import 'package:get/get.dart';
 import '../core/rbac/api_rbac.dart';
+import '../screens/notification_page.dart';
 import 'auth_controller.dart';
+import 'notification_controller.dart';
+
 
 class MainNavigationController extends GetxController {
   final selectedIndex = 0.obs;
+
+
+  @override
+  void onInit() {
+    super.onInit();
+    // Create the notification controller as soon as the nav bar exists,
+    // so the badge count is loaded without opening the notification page.
+    if (!Get.isRegistered<NotificationController>()) {
+      Get.put(NotificationController(), permanent: true);
+    }
+  }
 
   List<NavigationItem> get navigationItems {
     try {
@@ -15,8 +29,8 @@ class MainNavigationController extends GetxController {
           return [
             NavigationItem('My Children', '/homepage'),
             NavigationItem('Timetable', '/timetable-management'),
-            NavigationItem('Homework', '/homework-management'),
-            NavigationItem('Clubs', '/clubs-activities'),
+            NavigationItem('Bus Trip', '/parent-bus-trip'),
+            NavigationItem('Notifications','/notification'),
             NavigationItem('Profile', '/profile'),
           ];
 
@@ -45,7 +59,8 @@ class MainNavigationController extends GetxController {
             NavigationItem('Timetable', '/timetable-management'),
             NavigationItem('Profile', '/profile'),
           ];
-
+        case 'driver':
+          return [];
         default:
           return [
             NavigationItem('Dashboard', '/accounting-dashboard'),

@@ -9,6 +9,8 @@ import 'package:school_app/routes/app_routes.dart';
 
 import '../controllers/school_controller.dart';
 import '../services/user_session.dart';
+import 'package:school_app/widgets/notification_badge.dart';
+import 'package:school_app/controllers/notification_controller.dart';
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 const _kBg           = Color(0xFFFFFFFF);
@@ -26,6 +28,10 @@ const double _kRailWidth     = 64.0;
 const double _kExpandedWidth = 248.0;
 const _kDuration = Duration(milliseconds: 260);
 const _kCurve    = Curves.easeInOutCubic;
+
+/// Route of the page that actually uses NotificationController
+/// (NotificationPage). NOT '/notifications', which is NotificationsView.
+const String _kNotificationRoute = '/notification';
 
 // ─── MAIN SCAFFOLD WRAPPER ───────────────────────────────────────────────────
 class AdminScaffold extends StatefulWidget {
@@ -82,6 +88,7 @@ class _AdminScaffoldState extends State<AdminScaffold> {
 class _SidebarScrollMemory {
   static double offset = 0.0;
 }
+
 class AdminSidebar extends StatefulWidget {
   final ValueNotifier<bool>? expandedNotifier;
   const AdminSidebar({super.key, this.expandedNotifier});
@@ -91,7 +98,7 @@ class AdminSidebar extends StatefulWidget {
 }
 
 class _AdminSidebarState extends State<AdminSidebar>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   bool _expanded = false;
   late final AnimationController _anim;
   late final Animation<double> _progress;
@@ -116,18 +123,41 @@ class _AdminSidebarState extends State<AdminSidebar>
       _SidebarScrollMemory.offset = _scrollController.offset;
     });
 
+    // Refresh the unread count on open and whenever the app resumes.
+    WidgetsBinding.instance.addObserver(this);
+    _refreshNotifications();
+
     final auth = Get.find<AuthController>();
     _lastUserId = auth.user.value?.id;
     if (auth.user.value != null) {
-      _loadSchoolData(clearFirst: false);
+      _ensureSchoolData();
     }
     _authWorker = ever(auth.user, (user) {
-      if (user != null) {
-        Future.delayed(const Duration(milliseconds: 300), () {
-          if (mounted) _loadSchoolData(clearFirst: true);
-        });
-      }
+      if (user == null) return;
+      // The sidebar is rebuilt on every Get.offNamed, and auth.user can be
+      // re-emitted (profile refresh, token check...) with the SAME user.
+      // Only wipe + reload school data when a DIFFERENT user logs in;
+      // otherwise the correspondent's selected school gets reset.
+      if (user.id == _lastUserId) return;
+      _lastUserId = user.id;
+      _refreshNotifications();
+      Future.delayed(const Duration(milliseconds: 300), () {
+        if (mounted) _loadSchoolData(clearFirst: true);
+      });
     });
+  }
+
+  // ── Notifications ────────────────────────────────────────────────────────
+  void _refreshNotifications() {
+    try {
+      // Registers the controller as permanent if needed, then re-fetches.
+      NotificationBadge.ensureController().refresh();
+    } catch (_) {}
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshNotifications();
   }
 
   void _onExternal() {
@@ -137,6 +167,7 @@ class _AdminSidebarState extends State<AdminSidebar>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _authWorker?.dispose();
     widget.expandedNotifier?.removeListener(_onExternal);
     _anim.dispose();
@@ -238,6 +269,23 @@ class _AdminSidebarState extends State<AdminSidebar>
     );
   }
 
+  /// Loads schools only if they're missing. If the controller already has
+  /// its list AND a selected school, leave it alone so the user's pick
+  /// survives navigation.
+  Future<void> _ensureSchoolData() async {
+    final sc = Get.isRegistered<SchoolController>()
+        ? Get.find<SchoolController>()
+        : Get.put(SchoolController(), permanent: true);
+
+    if (sc.selectedSchool.value != null) return;   // keep the user's pick
+
+    if (sc.schools.isEmpty) await sc.getAllSchools();
+
+    if (sc.selectedSchool.value == null && sc.schools.isNotEmpty) {
+      sc.selectedSchool.value = sc.schools.first;
+    }
+  }
+
   void _loadSchoolData({bool clearFirst = false}) async {
     try {
       if (!Get.isRegistered<SchoolController>()) {
@@ -247,12 +295,28 @@ class _AdminSidebarState extends State<AdminSidebar>
       final schoolController = Get.find<SchoolController>();
       final auth             = Get.find<AuthController>();
       if (auth.user.value == null) return;
+
+      // Remember the current pick so a reload can't silently reset it.
+      final previousId =
+      clearFirst ? null : schoolController.selectedSchool.value?.id;
+
       if (clearFirst) {
         schoolController.selectedSchool.value = null;
         schoolController.clearSessionData();
       }
       await schoolController.getAllSchools(forceRefresh: clearFirst);
       if (!mounted) return;
+
+      // Restore the previously selected school if the reload dropped it.
+      if (previousId != null &&
+          schoolController.selectedSchool.value == null) {
+        for (final s in schoolController.schools) {
+          if (s.id == previousId) {
+            schoolController.selectedSchool.value = s;
+            break;
+          }
+        }
+      }
 
       // Correspondents manage multiple schools — never silently default to
       // schools.first. They must explicitly pick one (via the header school
@@ -314,6 +378,7 @@ class _Header extends StatelessWidget {
         final schoolName = school?.name ?? 'School Portal';
         final logoUrl    = school?.logo?['url'] as String?;
 
+        // Collapsed rail: just the hamburger icon.
         if (progress <= 0.5) {
           return SizedBox(
             width: double.infinity,
@@ -379,6 +444,7 @@ class _Header extends StatelessWidget {
         final selected = schoolController.selectedSchool.value;
         final logoUrl  = selected?.logo?['url'] as String?;
 
+        // Collapsed rail: just the school logo.
         if (progress <= 0.5) {
           return SizedBox(
             width: double.infinity,
@@ -403,7 +469,7 @@ class _Header extends StatelessWidget {
           );
         }
 
-        if (schools.isEmpty) {
+        if (schools.isEmpty && selected == null) {
           return const Text('School Portal',
               style: TextStyle(
                   color: _kTextDefault,
@@ -412,7 +478,11 @@ class _Header extends StatelessWidget {
         }
 
         return GestureDetector(
-          onTap: () => _showSchoolPicker(schoolController, schools.toList()),
+          onTap: () {
+            if (schools.isNotEmpty) {
+              _showSchoolPicker(schoolController, schools.toList());
+            }
+          },
           child: Opacity(
             opacity: ((progress - 0.5) / 0.5).clamp(0.0, 1.0),
             child: Container(
@@ -617,7 +687,30 @@ class _MenuBody extends StatelessWidget {
   // previously Administrator and Vice Principal had these two swapped.
   // ──────────────────────────────────────────────────────────────────────
 
+  /// Builds the role's menu, then makes sure EVERY role has exactly one
+  /// "Notifications" entry (pointing at NotificationPage) right after the
+  /// first item of the first section.
   static List<_Section> _getSections(String role) {
+    final sections = _roleSections(role);
+
+    // Drop any old per-role entries that pointed at the wrong page.
+    for (final s in sections) {
+      s.items.removeWhere((i) =>
+      i.route == '/notifications' || i.route == _kNotificationRoute);
+    }
+
+    if (sections.isNotEmpty) {
+      final first = sections.first.items;
+      first.insert(
+        first.isEmpty ? 0 : 1, // right after "Dashboard"
+        _Item('Notifications', Icons.notifications_none_rounded,
+            _kNotificationRoute),
+      );
+    }
+    return sections;
+  }
+
+  static List<_Section> _roleSections(String role) {
     final authCtrl        = Get.isRegistered<AuthController>() ? Get.find<AuthController>() : null;
     final canUploadMarks  = authCtrl?.canUploadMarks ?? false;
 
@@ -628,8 +721,13 @@ class _MenuBody extends StatelessWidget {
           _Item('Dashboard', Icons.dashboard_rounded, AppRoutes.ACCOUNTING_DASHBOARD),
           if (RoleModules.hasModule(role, 'schoolManagement'))
             _Item('School', Icons.business_rounded, AppRoutes.SCHOOL_MANAGEMENT),
+         // _Item('Live Trip Control', Icons.business_rounded, AppRoutes.LIVE_TRIP_CONTROL_SCREEN),
+          //_Item('Live Trip', Icons.sensors, AppRoutes.LIVE_TRIP),
         ]),
-
+        _Section('Unlock Modules', [
+          //_Item('Redeem Code', Icons.local_activity, AppRoutes.redeem_code_page),
+          _Item('Register Key', Icons.vpn_key_outlined, AppRoutes.register_key_page),
+        ]),
         _Section('Students', [
           _Item('Student Details', Icons.account_circle, AppRoutes.STUDENT_DETAILS),
           _Item('Admission Book', Icons.recent_actors_outlined, AppRoutes.ADMISSION_BOOK),
@@ -698,7 +796,6 @@ class _MenuBody extends StatelessWidget {
             ApiPermissions.canCreateAnnouncement(role))
           _Section('Communication', [
             _Item('Communications', Icons.campaign_rounded, AppRoutes.COMMUNICATIONS),
-            _Item('Notifications', Icons.notifications, '/notifications'),
           ]),
 
         _Section('Account', [
@@ -709,14 +806,29 @@ class _MenuBody extends StatelessWidget {
         ]),
       ];
     }
-
+// ── DRIVER ─────────────────────────────────────────────────────────────
+    if (role == 'driver') {
+      return [
+        _Section('Overview', [
+          _Item('Live Trip', Icons.sensors, AppRoutes.LIVE_TRIP),
+          _Item('Live Trip Map', Icons.map, AppRoutes.Live_trip_map),
+          _Item('Trip Route', Icons.route, AppRoutes.TRIP_ROUTE_VIEW),
+        ]),
+        _Section('Account', [
+          _Item('Profile', Icons.person_rounded, '/profile'),
+        ]),
+      ];
+    }
     // ── ACCOUNTANT ─────────────────────────────────────────────────────────
     if (role == 'accountant') {
       return [
         _Section('Overview', [
           _Item('Dashboard', Icons.dashboard_rounded, AppRoutes.ACCOUNTING_DASHBOARD),
         ]),
-
+        _Section('Unlock Modules', [
+          //_Item('Redeem Code', Icons.local_activity, AppRoutes.redeem_code_page),
+          _Item('Register Key', Icons.vpn_key_outlined, AppRoutes.register_key_page),
+        ]),
         _Section('Students', [
           _Item('Student Details', Icons.account_circle, AppRoutes.STUDENT_DETAILS),
           if (RoleModules.hasModule(role, 'studentRecords'))
@@ -757,8 +869,12 @@ class _MenuBody extends StatelessWidget {
         _Section('Overview', [
           _Item('Dashboard', Icons.dashboard_rounded, AppRoutes.ACCOUNTING_DASHBOARD),
           _Item('School', Icons.business_rounded, AppRoutes.SCHOOL_MANAGEMENT),
-        ]),
 
+        ]),
+        _Section('Unlock Modules', [
+          //_Item('Redeem Code', Icons.local_activity, AppRoutes.redeem_code_page),
+          _Item('Register Key', Icons.vpn_key_outlined, AppRoutes.register_key_page),
+        ]),
         _Section('Students', [
           _Item('Student Details', Icons.account_circle, AppRoutes.STUDENT_DETAILS),
           _Item('Admission Book', Icons.recent_actors_outlined, AppRoutes.ADMISSION_BOOK),
@@ -795,11 +911,20 @@ class _MenuBody extends StatelessWidget {
 
         _Section('Transport', [
           _Item('Dashboard', Icons.dashboard_rounded, AppRoutes.TRANSPORTATION_ANALYTICS_DASHBOARD),
+          _Item('Bus Analytics', Icons.analytics_rounded, AppRoutes.BUS_ANALYTICS_PAGE),
           _Item('Driver Module', Icons.group_add_outlined, AppRoutes.DRIVER_MODULE),
           _Item('Bus Module', Icons.directions_bus, AppRoutes.BUS_MODULE),
           _Item('Daily Trip Log', Icons.trip_origin, AppRoutes.DAILY_TRIP_LOG_MODULE),
           _Item('Fuel Log', Icons.gas_meter_outlined, AppRoutes.FUEL_LOG_MODULE),
           _Item('Bus Routes', Icons.roundabout_right, AppRoutes.BUS_ROUTE_MODULE),
+          _Item('Live Trip', Icons.sensors, AppRoutes.LIVE_TRIP),
+          _Item('Live Trip Map', Icons.map, AppRoutes.Live_trip_map),
+          _Item('Trip Route', Icons.route, AppRoutes.TRIP_ROUTE_VIEW),
+          _Item('Bus Assignment', Icons.assignment_ind_rounded, AppRoutes.BUS_ASSIGNMENT),
+          _Item('Geofences', Icons.fmd_good_rounded, AppRoutes.GEOFENCES),
+          _Item('Detection Rules', Icons.rule_rounded, AppRoutes.DETECTION_RULES_SCREEN),
+          _Item('Fleet Intelligence', Icons.insights_rounded, AppRoutes.FLEET_INTELLIGENCE),
+
         ]),
 
         _Section('Facilities', [
@@ -833,7 +958,10 @@ class _MenuBody extends StatelessWidget {
         _Section('Overview', [
           _Item('Dashboard', Icons.dashboard_rounded, AppRoutes.ATTENDANCE_DASHBOARD),
         ]),
-
+        _Section('Unlock Modules', [
+          //_Item('Redeem Code', Icons.local_activity, AppRoutes.redeem_code_page),
+          _Item('Register Key', Icons.vpn_key_outlined, AppRoutes.register_key_page),
+        ]),
         _Section('Students', [
           _Item('Student Details', Icons.account_circle, AppRoutes.STUDENT_DETAILS),
           _Item('Admission Book', Icons.recent_actors_outlined, AppRoutes.ADMISSION_BOOK),
@@ -884,7 +1012,6 @@ class _MenuBody extends StatelessWidget {
 
         _Section('Communication', [
           _Item('Communications', Icons.campaign_rounded, AppRoutes.COMMUNICATIONS),
-          _Item('Notifications', Icons.notifications, '/notifications'),
         ]),
 
         _Section('Account', [
@@ -950,7 +1077,6 @@ class _MenuBody extends StatelessWidget {
 
         _Section('Communication', [
           _Item('Communications', Icons.campaign_rounded, AppRoutes.COMMUNICATIONS),
-          _Item('Notifications', Icons.notifications, '/notifications'),
         ]),
 
         _Section('Account', [
@@ -1082,6 +1208,9 @@ class _NavItem extends StatelessWidget {
       valueListenable: selectedKey,
       builder: (context, sel, _) {
         final active = _isActive(sel);
+        final icon = Icon(item.icon,
+            size: 20, color: active ? _kSelectedClr : _kIconDefault);
+
         return Tooltip(
           message: expanded ? '' : item.label,
           child: GestureDetector(
@@ -1102,9 +1231,10 @@ class _NavItem extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: 24,
-                    child: Icon(item.icon,
-                        size: 20,
-                        color: active ? _kSelectedClr : _kIconDefault),
+                    // Unread-count badge only on the Notifications item.
+                    child: item.route == _kNotificationRoute
+                        ? NotificationBadge(right: -4, top: -4, child: icon)
+                        : icon,
                   ),
                   if (progress > 0.6)
                     Expanded(
@@ -1248,7 +1378,7 @@ class _Footer extends StatelessWidget {
                               padding: EdgeInsets.only(left: 10),
                               child: SingleChildScrollView(
                                 scrollDirection: Axis.horizontal,
-                                physics: const NeverScrollableScrollPhysics(),
+                                physics: NeverScrollableScrollPhysics(),
                                 child: Text('Logout',
                                   style: TextStyle(
                                       color: _kLogoutClr,
@@ -1294,8 +1424,13 @@ class _Footer extends StatelessWidget {
             if (Get.isRegistered<SchoolController>()) {
               Get.find<SchoolController>().clearSessionData();
             }
-            if (auth != null) auth.logout();
+            // The controller is permanent, so wipe it on logout — otherwise
+            // the next user on this device would briefly see the old count.
+            if (Get.isRegistered<NotificationController>()) {
+              Get.delete<NotificationController>(force: true);
+            }
             Get.back();
+            if (auth != null) auth.logout();
             Get.offAllNamed(AppRoutes.LOGIN);
           },
           style: ElevatedButton.styleFrom(backgroundColor: _kLogoutClr),

@@ -5,12 +5,20 @@ import 'package:school_app/bindings/attendance_binding.dart';
 import 'package:school_app/bindings/bill_admission_binding.dart';
 import 'package:school_app/bindings/eb_binding.dart';
 import 'package:school_app/bindings/marks_upload_binding.dart';
+import 'package:school_app/bindings/mychildren_binding.dart';
+import 'package:school_app/controllers/notification_controller.dart';
 import 'package:school_app/controllers/school_controller.dart';
 import 'package:school_app/controllers/student_controller.dart';
 import 'package:school_app/screens/EB%20Log%20Module.dart';
+import 'package:school_app/screens/detection_rules_screen.dart';
 import 'package:school_app/screens/fee_set_up_view.dart';
+import 'package:school_app/screens/fleet_intelligence_screen.dart';
 import 'package:school_app/screens/fuel_log_detail_page.dart';
+import 'package:school_app/screens/geofence_screen.dart';
+import 'package:school_app/screens/live_trip_control_screen.dart';
+import 'package:school_app/screens/live_trip_map.dart';
 import 'package:school_app/screens/tariff_module.dart';
+import 'package:school_app/screens/trip_route_view.dart';
 import '../bindings/feestructure_binding.dart';
 import '../bindings/transport_binding.dart';
 import '../controllers/clubs_controller.dart';
@@ -23,6 +31,7 @@ import '../screens/admission_form_detail_view.dart';
 import '../screens/admission_forms.dart';
 import '../screens/attendance_dashboard.dart';
 import '../screens/admission_form.dart';
+import '../screens/bus_assingment_page.dart';
 import '../screens/bus_create_page.dart';
 import '../screens/bus_module.dart';
 import '../screens/bus_profile_page.dart';
@@ -47,11 +56,16 @@ import '../screens/fuel_log_list_page.dart';
 import '../screens/home_page.dart';
 import '../controllers/attendance_controller.dart';
 import '../screens/attendance_view.dart';
+import '../screens/live_trip_map_page.dart';
 import '../screens/login_page_for_daily_grades.dart';
 import '../screens/login_view.dart';
+import '../screens/notification_page.dart';
 import '../screens/onboarding screen1.dart';
+import '../screens/onboarding_screen_for_daily_grades.dart';
+import '../screens/parent_bus_trip_details_page.dart';
 import '../screens/parent_management_page.dart';
 import '../screens/premises_module.dart';
+import '../screens/register_key_page.dart';
 import '../screens/schedule_of_teacher.dart';
 import '../screens/set_fee_configuration_page.dart';
 import '../screens/simple_communications_view.dart';
@@ -63,6 +77,7 @@ import '../screens/fee_details_page.dart';
 import '../screens/marks_list_page.dart';
 import '../screens/parent_profile_page.dart';
 import '../screens/profile_selection_page.dart';
+import '../screens/single_bus_analytics_page.dart';
 import '../screens/splash_screen_for_daily_grades.dart' hide SplashScreen;
 import '../screens/splash_screen1.dart';
 import '../screens/student_complete_details_page.dart';
@@ -123,6 +138,7 @@ import '../widgets/main_wrapper.dart';
 import '../widgets/role_aware_wrapper.dart';
 import '../middleware/role_guard.dart';
 import '../controllers/parent_attendance_controller.dart';
+import '../screens/live_trip_page.dart';
 
 class AppPages {
 
@@ -131,6 +147,79 @@ class AppPages {
       name: AppRoutes.SPLASH,
       page: () => const DynamicSchoolSplashScreen(),
      // binding: AuthBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.LIVE_TRIP,
+      page: () => RoleAwareWrapper(child: const LiveTripPage()),
+      binding: TransportBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.Live_trip_map,
+      page: () => RoleAwareWrapper(child: const LiveTripMapPage()),
+      binding: BindingsBuilder(() {
+        TransportBinding().dependencies();
+        AuthBinding().dependencies();
+        SchoolBinding().dependencies();
+  })
+    ),
+    GetPage(
+      name: '/parent-bus-trip',
+      page: () =>  const ParentBusTrackingPage(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut(() => ClubsController());
+        if (!Get.isRegistered<MyChildrenController>()) {
+          Get.lazyPut(() => MyChildrenController());
+        }
+      }),
+    ),
+
+    GetPage(
+      name: AppRoutes.TRIP_ROUTE_VIEW,
+      page: () => RoleAwareWrapper(child: const TripRoutePage()),
+        binding: BindingsBuilder(() {
+          TransportBinding().dependencies();
+          AuthBinding().dependencies();
+          SchoolBinding().dependencies();
+        })
+    ),
+    GetPage(
+      name: AppRoutes.BUS_ASSIGNMENT,
+      page: () => RoleAwareWrapper(child: const BusAssignmentPage()),
+      binding: BindingsBuilder(() {
+        TransportBinding().dependencies();
+        SchoolBinding().dependencies();
+      }),
+    ),
+    GetPage(
+      name: AppRoutes.BUS_ANALYTICS_PAGE,
+      page: () => RoleAwareWrapper(child: const SingleBusAnalyticsPage()),
+      binding: BindingsBuilder(() {
+        TransportBinding().dependencies();
+        SchoolBinding().dependencies();
+      }),
+    ),
+
+    GetPage(
+      name: AppRoutes.GEOFENCES,
+      page: () => RoleAwareWrapper(child: const GeofencesScreen()),
+      binding: BindingsBuilder(() {
+        TransportBinding().dependencies();
+        SchoolBinding().dependencies();
+      }),
+    ), GetPage(
+      name: AppRoutes.DETECTION_RULES_SCREEN,
+      page: () => RoleAwareWrapper(child: const DetectionRulesScreen()),
+      binding: BindingsBuilder(() {
+        TransportBinding().dependencies();
+        SchoolBinding().dependencies();
+      }),
+    ), GetPage(
+      name: AppRoutes.FLEET_INTELLIGENCE,
+      page: () => RoleAwareWrapper(child: const FleetIntelligenceScreen()),
+      binding: BindingsBuilder(() {
+        TransportBinding().dependencies();
+        SchoolBinding().dependencies();
+      }),
     ),
     GetPage(
       name: AppRoutes.ONBOARDING,
@@ -145,6 +234,7 @@ class AppPages {
     GetPage(
       name: '/homepage',
       page: () => RoleAwareWrapper(child: HomePage()),
+      binding: MyChildrenBinding(),
     ),
     GetPage(
       name: AppRoutes.CREATE_SCHOOL,
@@ -510,14 +600,17 @@ class AppPages {
         try {
           final auth = Get.find<AuthController>();
           final role = auth.user.value?.role?.toLowerCase() ?? '';
-          if (['correspondent','accountant','principal','administrator','teacher','viceprincipal']
+          if (['correspondent','accountant','principal','administrator','teacher','viceprincipal','driver']
               .contains(role)) {
             return RoleAwareWrapper(child: const CorrespondentProfileView());
           }
         } catch (_) {}
         return RoleAwareWrapper(child: ParentProfile());
       },
-      binding: AuthBinding(),
+      binding: BindingsBuilder(() {
+        AuthBinding().dependencies();
+        MyChildrenBinding().dependencies();
+      }),
       middlewares: [RoleGuard()],
     ),
     GetPage(
@@ -602,6 +695,17 @@ class AppPages {
       }),
       middlewares: [RoleGuard()],
     ),
+    // GetPage(
+    //   name: AppRoutes.redeem_code_page,
+    //   page: () => RoleAwareWrapper(child: RedeemCodePage()),
+    //
+    // ),
+
+    GetPage(
+      name: AppRoutes.register_key_page,
+      page: () => RoleAwareWrapper(child:RegisterKeyPage()),
+
+    ),
     // ─────────────────────────────────────────────────────────────────────────
 
     GetPage(
@@ -647,6 +751,13 @@ class AppPages {
     GetPage(
       name: '/notifications',
       page: () => RoleAwareWrapper(child: const NotificationsView()),
+    ),
+    GetPage(
+      name: '/notification',
+      page: () => RoleAwareWrapper(child: const NotificationPage()),
+      binding: BindingsBuilder(() {
+        Get.lazyPut(() => NotificationController());
+      }),
     ),
     GetPage(
       name: AppRoutes.TIMETABLE_MANAGEMENT1,

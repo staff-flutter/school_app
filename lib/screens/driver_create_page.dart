@@ -7,7 +7,7 @@ import 'package:school_app/controllers/auth_controller.dart';
 import 'package:school_app/controllers/school_controller.dart';
 import 'package:school_app/controllers/transport_controller.dart';
 import 'package:school_app/core/theme/app_theme.dart';
-
+import 'package:flutter/services.dart';
 /// Full-page "Register New Driver" / "Edit Driver" form — matches the web
 /// dashboard's Driver Photo / Personal Details / Statutory Documents layout,
 /// adapted to a scrollable mobile page.
@@ -64,6 +64,9 @@ class _DriverCreateScreenState extends State<DriverCreateScreen> {
   final _phoneController = TextEditingController();
   final _emergencyContactController = TextEditingController();
   final _addressController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
 
   DateTime? _dateOfBirth;
   DateTime? _joinedDate;
@@ -104,8 +107,10 @@ class _DriverCreateScreenState extends State<DriverCreateScreen> {
   }
 
   void _prefillFromDriver(Map<String, dynamic> driver) {
-    _nameController.text = driver['name']?.toString() ?? '';
-    _phoneController.text = driver['phone']?.toString() ?? '';
+    final user = driver['userId'] is Map ? Map<String, dynamic>.from(driver['userId']) : <String, dynamic>{};
+    _nameController.text = user['userName']?.toString() ?? '';
+    _phoneController.text = user['phoneNo']?.toString() ?? '';
+    _emailController.text = user['email']?.toString() ?? '';
     _emergencyContactController.text = driver['emergencyContact']?.toString() ?? '';
     _addressController.text = driver['address']?.toString() ?? '';
     _status = driver['status']?.toString() ?? 'active';
@@ -113,7 +118,7 @@ class _DriverCreateScreenState extends State<DriverCreateScreen> {
     _dateOfBirth = DateTime.tryParse(driver['dateOfBirth']?.toString() ?? '');
     _joinedDate = DateTime.tryParse(driver['joinedDate']?.toString() ?? '');
 
-    final assignedBus = driver['assignedBusId'];
+    final assignedBus = user['busId'];
     if (assignedBus is Map) {
       _assignedBusId = assignedBus['_id']?.toString();
       _assignedBusLabel = (assignedBus['busNumber'] ?? assignedBus['registrationNo'])?.toString();
@@ -121,9 +126,11 @@ class _DriverCreateScreenState extends State<DriverCreateScreen> {
       _assignedBusId = assignedBus.toString();
     }
 
-    final photo = driver['photo'];
+    final photo = user['profileImage'];
     if (photo is Map && photo['url'] != null) {
       _existingPhotoUrl = photo['url'].toString();
+    } else if (photo is String && photo.isNotEmpty) {
+      _existingPhotoUrl = photo; // in case profileImage is just a URL string
     }
 
     final documents = (driver['documents'] as List?)?.cast<Map<String, dynamic>>() ?? [];
@@ -144,6 +151,8 @@ class _DriverCreateScreenState extends State<DriverCreateScreen> {
     _phoneController.dispose();
     _emergencyContactController.dispose();
     _addressController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
     for (final d in _documentDrafts.values) {
       d.dispose();
     }
@@ -268,7 +277,12 @@ class _DriverCreateScreenState extends State<DriverCreateScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    if (!_isEditMode && _schoolId == null) return;
+    if (!_isEditMode &&
+        _emailController.text.trim().isEmpty &&
+        _phoneController.text.trim().isEmpty) {
+      Get.snackbar('Missing details', 'Enter an email or a phone number');
+      return;
+    }
 
     setState(() => _submitting = true);
 
@@ -316,8 +330,10 @@ class _DriverCreateScreenState extends State<DriverCreateScreen> {
     )
         : await _controller.createDriver(
       schoolId: _schoolId!,
-      name: _nameController.text.trim().isEmpty ? null : _nameController.text.trim(),
-      phone: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+      userName: _nameController.text.trim(),
+      email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
+      phoneNo: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+      password: _passwordController.text,
       assignedBusId: _assignedBusId,
       dateOfBirth: _dateOfBirth?.toIso8601String(),
       joinedDate: _joinedDate?.toIso8601String(),
@@ -390,9 +406,48 @@ class _DriverCreateScreenState extends State<DriverCreateScreen> {
                     child: TextFormField(
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(10),
+                      ],
                       decoration: _inputDecoration('10-digit number'),
+                      validator: (v) {
+                        final val = v?.trim() ?? '';
+                        if (val.isEmpty) return null; // optional — remove this line to make it required
+                        if (val.length != 10) return 'Phone number must be 10 digits';
+                        return null;
+                      },
                     ),
                   ),
+                  _LabeledField(
+                    label: 'Email',
+                    child: TextFormField(
+                      controller: _emailController,
+                      enabled: !_isEditMode, // read-only in edit mode until backend confirms
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: _inputDecoration('driver@example.com'),
+                      validator: (v) {
+                        final val = v?.trim() ?? '';
+                        if (val.isEmpty) return null;
+                        return GetUtils.isEmail(val) ? null : 'Enter a valid email';
+                      },
+                    ),
+                  ),
+                  if (!_isEditMode)
+                    _LabeledField(
+                      label: 'Password *',
+                      child: TextFormField(
+                        controller: _passwordController,
+                        obscureText: _obscurePassword,
+                        decoration: _inputDecoration('Min 6 characters').copyWith(
+                          suffixIcon: IconButton(
+                            icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility),
+                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                          ),
+                        ),
+                        validator: (v) => (v == null || v.length < 6) ? 'Password must be at least 6 characters' : null,
+                      ),
+                    ),
                   _LabeledField(
                     label: 'Date of Birth',
                     child: _DateField(
@@ -412,7 +467,17 @@ class _DriverCreateScreenState extends State<DriverCreateScreen> {
                     child: TextFormField(
                       controller: _emergencyContactController,
                       keyboardType: TextInputType.phone,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(10),
+                      ],
                       decoration: _inputDecoration('10-digit number'),
+                      validator: (v) {
+                        final val = v?.trim() ?? '';
+                        if (val.isEmpty) return null; // optional
+                        if (val.length != 10) return 'Emergency contact must be 10 digits';
+                        return null;
+                      },
                     ),
                   ),
                   _LabeledField(

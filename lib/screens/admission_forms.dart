@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:school_app/controllers/auth_controller.dart';
 import 'package:school_app/controllers/bill_admission_controller.dart';
+import 'package:school_app/routes/app_routes.dart';
 
 import '../constants/api_constants.dart';
 import '../controllers/school_controller.dart';
@@ -104,7 +105,7 @@ class _AdmissionFormListViewState extends State<AdmissionFormListView> {
   }
 
   Future<void> _createNew() async {
-    final result = await Get.to(() => const AdmissionBillBookView());
+    final result = await AppRoutes.ADMISSION_FORM;
     if (result == true) {
       _fetchForms();
     } else {

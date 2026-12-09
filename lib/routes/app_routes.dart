@@ -76,11 +76,29 @@ class AppRoutes {
   static const String BUS_ROUTE_MODULE = '/bus-routes-page';
   static const String TRANSPORTATION_ANALYTICS_DASHBOARD = '/transportation-analytics-dashboard';
 
+
   // EB Routes
   static const String PREMISES_MODULE = '/premises-module';
   static const String EB_LOG_MODULE = '/eb-log-module';
   static const String TARIFF_MODULE = '/tariff-module';
   static const String EB_DASHBOARD = '/eb-dashboard';
+
+  // Bus Live Tracking
+  static const String LIVE_TRIP_CONTROL_SCREEN = '/live-trip-control-screen';
+  static const String Live_trip_map = '/live-trip-map';
+  static const LIVE_TRIP = '/live-trip';
+  static const PARENT_BUS_TRIP_DETAILS_PAGE = '/parent-bus-trip-details-page';
+  static const TRIP_ROUTE_VIEW = '/trip-route-view';
+  static const BUS_ASSIGNMENT = '/bus-assignment';
+  static const BUS_ANALYTICS_PAGE = '/bus-analytics-page';
+  static const GEOFENCES  = '/geofences';
+  static const DETECTION_RULES_SCREEN = '/detection-rules-screen';
+  static const FLEET_INTELLIGENCE = '/fleet-intelligence';
+
+  // Key Activation
+
+  static const String redeem_code_page = '/redeem-code';
+  static const String register_key_page = '/register-key-page';
 
 
   // Backward compatibility aliases

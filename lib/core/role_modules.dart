@@ -5,7 +5,7 @@ class RoleModules {
       'students', 'studentRecords', 'feeStructure', 'feeCollection', 'attendance',
       'expenses', 'announcements', 'clubs', 'clubVideos', 'financeLedger',
 //<<<<<<< Updated upstream
-      'auditLogs', 'deleteArchive', 'subscription','userManagement','reports','transactions'
+      'auditLogs', 'deleteArchive', 'subscription','userManagement','reports','transactions',
       'teachers', 'campusManagementPage','marks.view'
 
 //>>>>>>> Stashed changes
@@ -32,6 +32,10 @@ class RoleModules {
     ],
     'parent': [
       'dashboard', 'myChildren', 'attendance', 'announcements', 'clubs', 'clubVideos'
+    ],
+    'driver': [
+      'dashboard', 'transport', 'drivers', 'buses', 'dailyTripLogs', 'fuelLogs', 'busRoutes',
+      'liveTrip', 'liveTripMap', 'tripRoute',
     ],
   };
 
@@ -78,42 +82,61 @@ class RoleModules {
   // Module access permissions with read/write levels
   static String getModulePermission(String role, String module) {
     final r = role.toLowerCase();
-    
+
     switch (module) {
       case 'students':
         if (r == 'teacher') return 'classScopedReadOnly';
         if (r == 'accountant') return 'financeView';
         if (['principal', 'viceprincipal'].contains(r)) return 'readOnly';
         return 'full';
-      
+
       case 'studentRecords':
         if (r == 'administrator') return 'readOnlyExceptAssign';
         if (r == 'principal') return 'viewAndRevert';
         if (r == 'accountant') return 'fullFinance';
         return 'full';
-      
+
       case 'feeStructure':
         if (r == 'principal') return 'readOnly';
         return 'full';
-      
+
       case 'attendance':
         if (r == 'teacher') return 'markAndView';
         if (['principal', 'viceprincipal'].contains(r)) return 'reportsOnly';
         if (r == 'parent') return 'ownChildrenOnly';
         return 'full';
-      
+
       case 'expenses':
         if (r == 'principal') return 'viewOnly';
         return 'full';
-      
+
       case 'announcements':
         if (['viceprincipal', 'teacher', 'parent'].contains(r)) return 'readOnly';
         return 'full';
-      
+
       case 'financeLedger':
         if (r == 'principal') return 'readOnly';
         return 'full';
-      
+      case 'drivers':
+      case 'buses':
+      case 'busRoutes':
+      case 'transport':
+        if (r == 'driver') return 'readOnly';
+        if (['principal', 'viceprincipal'].contains(r)) return 'readOnly';
+        return 'full';
+
+      case 'dailyTripLogs':
+      case 'fuelLogs':
+      case 'liveTrip':
+        if (r == 'driver') return 'full';
+        if (['principal', 'viceprincipal'].contains(r)) return 'readOnly';
+        return 'full';
+
+      case 'liveTripMap':
+      case 'tripRoute':
+        if (r == 'parent') return 'ownChildrenOnly';
+        if (['principal', 'viceprincipal'].contains(r)) return 'readOnly';
+        return 'full';
       default:
         return 'full';
     }
@@ -122,7 +145,7 @@ class RoleModules {
   // Screen access control
   static bool canAccessScreen(String role, String screenName) {
     final roleModules = getVisibleModules(role);
-    
+
     switch (screenName.toLowerCase()) {
       case 'profileview':
       case 'enhancedprofileview':
@@ -157,7 +180,24 @@ class RoleModules {
 
       case 'clubsactivitiesview':
         return roleModules.contains('clubs');
-
+      case 'livetrippage':
+        return roleModules.contains('liveTrip');
+      case 'livetripmappage':
+        return roleModules.contains('liveTripMap');
+      case 'triprouteview':
+        return roleModules.contains('tripRoute');
+      case 'driverdirectoryscreen':
+        return roleModules.contains('drivers');
+      case 'busdirectoryscreen':
+        return roleModules.contains('buses');
+      case 'dailytriplogdirectoryscreen':
+        return roleModules.contains('dailyTripLogs');
+      case 'fuelloglistscreen':
+        return roleModules.contains('fuelLogs');
+      case 'busroutelistscreen':
+        return roleModules.contains('busRoutes');
+      case 'transportationanalyticsscreen':
+        return roleModules.contains('transport');
       default:
         return true;
     }

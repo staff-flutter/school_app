@@ -2,13 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_social_button/flutter_social_button.dart';
 import 'package:get/get.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
-
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/my_children_controller.dart';
 import '../constants/api_constants.dart';
@@ -445,19 +444,27 @@ class _ParentProfileState extends State<ParentProfile> {
 
                                     // --- LOGOUT BUTTON START ---
                                     const Divider(indent: 20, endIndent: 20), // Subtle separator
-                                    ListTile(
-                                      key: const Key('parent_logout_button'),
-                                      onTap: () => _handleLogout(),
-                                      leading: const Icon(Icons.logout, color: Colors.redAccent,size: 18,),
-                                      title: const Text(
-                                        "Logout Account",
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Colors.redAccent,
-                                          fontWeight: FontWeight.bold,
-                                        ),
+                                    Material(
+                                      color: Colors.white,
+                                      elevation: 4,
+                                      shadowColor: const Color(0x332196F3),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(20),
                                       ),
-                                      trailing: const Icon(Icons.arrow_forward_ios, size: 12, color: Colors.redAccent),
+                                      child: ListTile(
+                                        key: const Key('parent_logout_button'),
+                                        onTap: () => _handleLogout(),
+                                        leading: const Icon(Icons.logout, color: Colors.redAccent,size: 18,),
+                                        title: const Text(
+                                          "Logout Account",
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.redAccent,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        trailing: const Icon(Icons.arrow_forward_ios, size: 12, color: Colors.redAccent),
+                                      ),
                                     ),
                                     const SizedBox(height: 10),
                                   ]
@@ -504,45 +511,42 @@ class _ParentProfileState extends State<ParentProfile> {
     required IconData icon,
     required List<Widget> children,
   }) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Material(
         color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.blue.withOpacity(0.2),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          )
-        ],
-      ),
-      child: Theme(
-        data: ThemeData().copyWith(
-          dividerColor: Colors.transparent,
-          splashColor: Colors.transparent,
-          highlightColor: Colors.transparent,
-          hoverColor: Colors.transparent,
+        elevation: 6,
+        shadowColor: Colors.blue.withOpacity(0.2),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
         ),
-        child: ExpansionTile(
-          backgroundColor: Colors.transparent,
-          collapsedBackgroundColor: Colors.transparent,
-          leading: CircleAvatar(
-            backgroundColor: Colors.white,
-            child: Icon(icon, color:Colors.black,size: 15,),
+        clipBehavior: Clip.antiAlias,
+        child: Theme(
+          data: ThemeData().copyWith(
+            dividerColor: Colors.transparent,
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
           ),
-          title: Text(
-            title,
-            style: const TextStyle(color: Colors.black, fontSize: 13),
+          child: ExpansionTile(
+            backgroundColor: Colors.transparent,
+            collapsedBackgroundColor: Colors.transparent,
+            leading: CircleAvatar(
+              backgroundColor: Colors.white,
+              child: Icon(icon, color: Colors.black, size: 15),
+            ),
+            title: Text(
+              title,
+              style: const TextStyle(color: Colors.black, fontSize: 13),
+            ),
+            iconColor: Colors.black,
+            collapsedIconColor: Colors.black,
+            children: children,
           ),
-          iconColor: Colors.black,
-          collapsedIconColor: Colors.black,
-          children: children,
         ),
       ),
     );
   }
-
 
   // ---------------------------------  CIRCLE AVATAR METHOD  ------------------------------------------
 
@@ -668,9 +672,9 @@ class _ParentProfileState extends State<ParentProfile> {
     );
   }
 
-  Widget _socialIcon(IconData icon, Color color, String url) {
+  Widget _socialIcon(FaIconData icon, Color color, String url) {
     return IconButton(
-      icon: Icon(icon, color: color),
+      icon: FaIcon(icon, color: color),
       onPressed: () async {
         final Uri uri = Uri.parse(url);
         if (await canLaunchUrl(uri)) {

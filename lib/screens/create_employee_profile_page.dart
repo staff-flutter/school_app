@@ -649,9 +649,18 @@ class _CreateEmployeeProfilePageState extends State<CreateEmployeeProfilePage> {
                             TextFormField(
                               controller: _phoneCtrl,
                               keyboardType: TextInputType.phone,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(10),
+                              ],
                               style: const TextStyle(fontSize: 13),
                               decoration: _buildInputDecoration(hintText: '10-digit mobile number'),
-                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                              validator: (v) {
+                                final val = v?.trim() ?? '';
+                                if (val.isEmpty) return 'Required';
+                                if (val.length != 10) return 'Phone number must be 10 digits';
+                                return null;
+                              },
                             ),
                             const SizedBox(height: 14),
                             _buildFieldLabel('Assign Role *'),
@@ -682,25 +691,36 @@ class _CreateEmployeeProfilePageState extends State<CreateEmployeeProfilePage> {
                             _buildFieldLabel('Full Name'),
                             TextFormField(
                               controller: _fullNameCtrl,
-                              readOnly: true,
                               style: const TextStyle(fontSize: 13),
                               decoration: _buildInputDecoration(),
+                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                             ),
                             const SizedBox(height: 14),
                             _buildFieldLabel('Email Address'),
                             TextFormField(
                               controller: _emailCtrl,
-                              readOnly: true,
+                              keyboardType: TextInputType.emailAddress,
                               style: const TextStyle(fontSize: 13),
                               decoration: _buildInputDecoration(),
+                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                             ),
                             const SizedBox(height: 14),
                             _buildFieldLabel('Phone Number'),
                             TextFormField(
                               controller: _phoneCtrl,
-                              readOnly: true,
+                              keyboardType: TextInputType.phone,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(10),
+                              ],
                               style: const TextStyle(fontSize: 13),
                               decoration: _buildInputDecoration(),
+                              validator: (v) {
+                                final val = v?.trim() ?? '';
+                                if (val.isEmpty) return 'Required';
+                                if (val.length != 10) return 'Phone number must be 10 digits';
+                                return null;
+                              },
                             ),
                           ],
                         ],

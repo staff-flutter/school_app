@@ -30,11 +30,28 @@ class Permission {
   static const String CLUBS_DELETE = 'CLUBS:DELETE';
   static const String CLUBS_VIEW = 'CLUBS:VIEW';
   static const String CLUBS_UPLOAD_VIDEO = 'CLUBS:UPLOAD_VIDEO';
+
+  // ── Transport & Driver Module Permissions ────────────────────────────────
+  static const String TRANSPORT_VIEW = 'TRANSPORT:VIEW';
+  static const String TRANSPORT_MANAGE = 'TRANSPORT:MANAGE';
+  static const String DRIVERS_VIEW = 'DRIVERS:VIEW';
+  static const String DRIVERS_MANAGE = 'DRIVERS:MANAGE';
+  static const String BUSES_VIEW = 'BUSES:VIEW';
+  static const String BUSES_MANAGE = 'BUSES:MANAGE';
+  static const String TRIP_LOGS_VIEW = 'TRIP_LOGS:VIEW';
+  static const String TRIP_LOGS_CREATE_EDIT = 'TRIP_LOGS:CREATE_EDIT';
+  static const String FUEL_LOGS_VIEW = 'FUEL_LOGS:VIEW';
+  static const String FUEL_LOGS_CREATE_EDIT = 'FUEL_LOGS:CREATE_EDIT';
+  static const String ROUTES_VIEW = 'ROUTES:VIEW';
+  static const String ROUTES_MANAGE = 'ROUTES:MANAGE';
+  static const String LIVE_TRIP_CONTROL = 'LIVE_TRIP:CONTROL';
+  static const String LIVE_TRIP_VIEW = 'LIVE_TRIP:VIEW';
+
 }
 
 class RolePermissions {
-  static const Map<String, List<String>> _rolePermissions = {
-    'correspondent': [
+  static final Map<String, List<String>> _rolePermissions = {
+    'correspondent': const [
       // Full access - Super Admin
       Permission.FEES_COLLECT,
       Permission.FEES_CANCEL_RECEIPT,
@@ -60,7 +77,7 @@ class RolePermissions {
       Permission.CLUBS_UPLOAD_VIDEO,
     ],
     
-    'principal': [
+    'principal': const [
       // Academic + financial oversight (read-only)
       Permission.FEES_VIEW_REPORTS,
       Permission.EXPENSE_VIEW,
@@ -72,7 +89,7 @@ class RolePermissions {
       Permission.CLUBS_VIEW,
     ],
     
-    'viceprincipal': [
+    'viceprincipal': const [
       // Academic operations + limited financial visibility
       Permission.STUDENTS_VIEW,
       Permission.ATTENDANCE_MARK,
@@ -81,7 +98,7 @@ class RolePermissions {
       Permission.CLUBS_VIEW,
     ],
     
-    'administrator': [
+    'administrator': const [
       // System & academic admin
       Permission.STUDENTS_VIEW,
       Permission.STUDENTS_CREATE_EDIT,
@@ -98,7 +115,7 @@ class RolePermissions {
       Permission.ATTENDANCE_VIEW,
     ],
     
-    'accountant': [
+    'accountant': const [
       // Finance execution
       Permission.FEES_COLLECT,
       Permission.EXPENSE_ADD,
@@ -108,7 +125,7 @@ class RolePermissions {
       Permission.CLUBS_VIEW,
     ],
     
-    'teacher': [
+    'teacher': const [
       // Academic execution
       Permission.ATTENDANCE_MARK,
       Permission.ATTENDANCE_VIEW,
@@ -117,18 +134,29 @@ class RolePermissions {
       Permission.CLUBS_VIEW,
     ],
     
-    'student': [
+    'student': const [
       // Read-only
       Permission.FEES_VIEW_OWN_PAYMENTS,
       Permission.NOTICES_VIEW,
       Permission.CLUBS_VIEW,
     ],
     
-    'parent': [
+    'parent': const [
       // Read-only
       Permission.FEES_VIEW_OWN_PAYMENTS,
       Permission.NOTICES_VIEW,
       Permission.CLUBS_VIEW,
+    ],
+    'driver': const [
+      Permission.BUSES_VIEW,
+      Permission.TRIP_LOGS_VIEW,
+      Permission.TRIP_LOGS_CREATE_EDIT,
+      Permission.FUEL_LOGS_VIEW,
+      Permission.FUEL_LOGS_CREATE_EDIT,
+      Permission.ROUTES_VIEW,
+      Permission.LIVE_TRIP_CONTROL,
+      Permission.LIVE_TRIP_VIEW,
+      Permission.NOTICES_VIEW,
     ],
   };
 

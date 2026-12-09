@@ -10,6 +10,7 @@ class ApiConstants {
   static const String updateUser       = '/api/user/update';
   static const String getUsersByRole   = '/api/user';
   static const String assignRole       = '/api/user/assignrole';
+  static const String register = '/api/user/v1/create';
 
   // School Endpoints
   static const String createSchool     = '/api/school/create';
@@ -50,7 +51,7 @@ class ApiConstants {
   static const String postStudentProfileUpdateRequest = '/api/student/request-update';
   static const String getStudentProfilePendingRequest = '/api/student/pending-requests';
   static const String getAllPendingStudentProfileUpdateRequest = '/api/student/all-pending';
-  static const String putApproveOrRejectStudentProfileUpdateRequest ='/api/student/review-request ';
+  static const String putApproveOrRejectStudentProfileUpdateRequest ='/api/student/review-request';
 
   // Student File Operations (v1)
   // POST   /api/student/v1/upload-files/:studentId   — field name: "files"
@@ -101,7 +102,7 @@ class ApiConstants {
   static const String financeLedgerTimeline = '/api/financeledger/v1/timeline';                          // api no: 137
   static const String financeLedgerGetAll   = '/api/financeledger/getall';
   static const String financeLedgerGetById  = '/api/financeledger/get';
-  static const String getExpenseReport      = '/api/expense/v1/report ';                                 // api no: 136
+  static const String getExpenseReport      = '/api/expense/v1/report';                                 // api no: 136
   static const String getCollectedFeesStatistics = '/api/financeledger/v1/collected';                    // api no: 138
   static const String getRecentFeePaymentActivities = '/api/financeledger/v1/student/recent-activity';   // api no: 139
   static const String getAllStudentsFeeDues     = '/api/financeledger/v1/class/fee-dues';                // api no: 139A
@@ -233,7 +234,7 @@ class ApiConstants {
   //   multipart/form-data — schoolId (required), name, phone, assignedBusId,
   //   dateOfBirth, joinedDate, emergencyContact, address, documents (JSON array),
   //   photo, documents_0/documents_1/... (per-document attachment files)
-  static const String createDriver           = '/api/transport/driver/create';
+  static const String createDriver           = '/api/transport/driver/v1/create';
   // GET /api/transport/driver — query: schoolId, status, search (all optional)
   static const String getAllDrivers          = '/api/transport/driver';
   // GET /api/transport/driver/dropdown/:schoolId
@@ -246,6 +247,15 @@ class ApiConstants {
   static const String deleteDriver           = '/api/transport/driver';
   // DELETE /api/transport/driver/:id/documents/:documentId/files/:fileId
   static const String deleteDriverDocumentFile = '/api/transport/driver';
+  // GET /api/user/driver/:schoolId  — driver login users (same as Bus Assignment page)
+  static const String getDriverUsers = '/api/user/driver';
+  static const String driverSelfUpdateBus = '/api/user/v1/driver-only/update-bus'; // api no: 8G  PUT {busId}
+  static const String getUserDropdownByRole = '/api/user/drop-down/users';          // api no: 8H
+  static const String getDailyTripLogAnalyticsByBus = '/api/transport/dailytriplog/analytics/bus'; // api no: 209B
+  static const String getFuelLogAnalyticsByBus      = '/api/transport/fuellog/analytics/bus';      // api no: 214B
+  static const String busAssignmentSubstitute = '/api/transport/bus-assignment/assignments/substitute'; // 255 POST, 256 GET, 257 GET /:id, 258 PUT /:id
+  static const String busAssignmentToday      = '/api/transport/bus-assignment/assignments/today';      // 259 GET
+  static const String busAssignmentKpis       = '/api/transport/bus-assignment/assignments/kpis';       // 260 GET
 
   // ─── Transport: Bus Endpoints ──────────────────────────────────────────────
   // POST /api/transport/bus/create
@@ -312,6 +322,39 @@ class ApiConstants {
   static const String getDailyTripLogAnalytics = '/api/transport/dailytriplog/analytics';
   static const String getFuelLogAnalytics       = '/api/transport/fuellog/analytics';
 
+  // ─── Transport: Geofence Endpoints ─────────────────────────────────────────
+  // POST   /api/transport/geofence                  body: name, type, mapsUrl, radiusM, activeHours, schoolId   //api no: 261
+  static const String createGeofence      = '/api/transport/geofence';                    //api no: 261
+  // GET    /api/transport/geofence/:schoolId        query: type, isActive
+  static const String getAllGeofences     = '/api/transport/geofence';                    //api no: 262
+  // GET    /api/transport/geofence/:id
+  static const String getGeofence         = '/api/transport/geofence';                    //api no: 263
+  // PUT    /api/transport/geofence/:schoolId/:id    body: name, mapsUrl, radiusM, activeHours, isActive
+  //        (auto-generated route-stop geofences cannot be edited)
+  static const String updateGeofence      = '/api/transport/geofence';                    //api no: 264
+  // DELETE /api/transport/geofence/:id
+  static const String deleteGeofence      = '/api/transport/geofence';                    //api no: 265
+  // GET    /api/transport/geofence/check/contains  query: lat, lng (both required)
+  static const String checkGeofenceContains = '/api/transport/geofence/check/contains';   //api no: 266
+
+  // ─── Transport: Detection Rules & Thresholds ───────────────────────────────
+  // GET  /api/transport/transport-detection/        (auto-creates defaults if none)      //api no: 267
+  // PUT  /api/transport/transport-detection/        body: thresholds?, misuseWeights? (weights must total 100)  //api no: 268
+  static const String transportDetectionConfig       = '/api/transport/transport-detection/';       //api no: 267 (GET) / 268 (PUT)
+  // POST /api/transport/transport-detection/reset   (reset to defaults)
+  static const String resetTransportDetectionConfig  = '/api/transport/transport-detection/reset'; //api no: 269
+
+  // ─── Transport: Fleet Intelligence ─────────────────────────────────────────
+  // All GET. Query: schoolId (required), rangeType (day|week|month…, default month), startDate, endDate
+  static const String fleetIntelligenceKpis                = '/api/transport/fleet-intelligence/kpis';                       //api no: 270
+  static const String fleetIntelligenceKmDiscrepancy       = '/api/transport/fleet-intelligence/km-discrepancy';             //api no: 271
+  static const String fleetIntelligenceKmComparisonSummary = '/api/transport/fleet-intelligence/km-comparison-summary';      //api no: 272
+  static const String fleetIntelligenceWatchlist           = '/api/transport/fleet-intelligence/watchlist';                  //api no: 273
+
+
+
+
+
   // ─── EB: Premises Endpoints ────────────────────────────────────────────────
   // GET /api/premises/get/:schoolId — fetch all premises for a school
   static const String getAllPremises   = '/api/premises/get';                    //api no: 225
@@ -360,5 +403,18 @@ class ApiConstants {
   static const String updateProfileImg = '/api/user/update-profile-img'; // PUT; append '/:userId'
   static const String forgotPassword = '/api/user/forgot-password';
 
+  // ─── School Public Key / Activation Endpoints ──────────────────────────────
+  // GET  /api/school-key/:schoolId — fetch active public key (data may be null)   //api no: 250
+  // POST /api/school-key/:schoolId — body: { publicKey }                          //api no: 251
+  static const String schoolKey = '/api/school-key';
 
+  // GET /api/studentrecord/v1/export — query: schoolId, academicYear (both required). Returns .xlsx  //api no: 252
+  static const String exportStudentRecords = '/api/studentrecord/v1/export';
+
+  // POST /api/studentrecord/v1/activate-modules — body: { code, studentId }       //api no: 253
+  static const String activateModules = '/api/studentrecord/v1/activate-modules';
+
+  // PUT /api/studentrecord/v1/activate-modules/online
+  //   body: { schoolId, recordId, academicYear } — unlock without a code         //api no: 254
+  static const String activateModulesOnline = '/api/studentrecord/v1/activate-modules/online';
 }

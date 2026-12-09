@@ -5,6 +5,8 @@ import 'package:school_app/controllers/auth_controller.dart';
 import 'package:school_app/controllers/school_controller.dart';
 import 'package:school_app/controllers/transport_controller.dart';
 import 'package:school_app/core/theme/app_theme.dart';
+import 'package:school_app/screens/live_trip_map_page.dart';
+import 'package:school_app/screens/live_trip_page.dart';
 
 /// Daily Trip Logs screen — styled with the application theme
 /// (White background, Blue primary, Green, Yellow accents, Red preserved for delete actions).
@@ -146,6 +148,11 @@ class _DailyTripLogDirectoryScreenState extends State<DailyTripLogDirectoryScree
           style: TextStyle(color: textDark, fontWeight: FontWeight.bold, fontSize: 20),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Live trip',
+            icon: const Icon(Icons.sensors, color: primaryBlue),
+            onPressed: () => Get.to(() => const LiveTripPage()),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: ElevatedButton.icon(
@@ -188,6 +195,7 @@ class _DailyTripLogDirectoryScreenState extends State<DailyTripLogDirectoryScree
                   separatorBuilder: (_, __) => const SizedBox(height: 12),
                   itemBuilder: (context, index) => _TripLogCard(
                     tripLog: visible[index],
+                    onTrack: () => Get.to(() => LiveTripMapPage(tripLog: visible[index])),
                     onView: () => widget.onViewTripLog?.call(visible[index]),
                     onDelete: () => _confirmDelete(visible[index]),
                   ),
@@ -636,8 +644,9 @@ class _TripLogCard extends StatelessWidget {
   final Map<String, dynamic> tripLog;
   final VoidCallback onView;
   final VoidCallback onDelete;
+  final VoidCallback? onTrack;
 
-  const _TripLogCard({required this.tripLog, required this.onView, required this.onDelete});
+  const _TripLogCard({required this.tripLog, required this.onView, required this.onDelete, this.onTrack});
 
   String _formatDate(dynamic raw) {
     if (raw == null) return 'N/A';
@@ -768,6 +777,25 @@ class _TripLogCard extends StatelessWidget {
                 ),
             ],
           ),
+          if (tripLog['kmDiscrepancyFlag'] == true) ...[
+            const SizedBox(height: 8),
+            Row(children: const [
+              Icon(Icons.warning_amber_rounded, size: 16, color: Colors.orange),
+              SizedBox(width: 4),
+              Text('Odometer and GPS distance differ', style: TextStyle(fontSize: 11)),
+            ]),
+          ],
+          if (tripLog['tripStatus'] == 'ongoing' && onTrack != null) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: onTrack,
+                icon: const Icon(Icons.sensors, size: 16),
+                label: const Text('Track live'),
+              ),
+            ),
+          ],
         ],
       ),
     );

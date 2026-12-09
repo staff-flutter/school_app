@@ -141,34 +141,95 @@ class NotificationPage extends StatelessWidget {
                 child: _NotificationTile(
                   notification: n,
                   onTap: () async {
-                    if (!n.isRead) await controller.markRead(n.id);
+                    debugPrint('NOTIF TAP -> model: ${n.referenceModel}, id: ${n.referenceId}, path: ${n.path}, type: ${n.type}');
 
-                    // Only navigate to the announcement detail if this notification
-                    // actually references an announcement
-                    if (n.referenceModel?.toLowerCase() == 'announcement' &&
-                        n.referenceId != null &&
-                        n.referenceId!.isNotEmpty) {
+                    try {
+                      if (!n.isRead) await controller.markRead(n.id);
+                    } catch (_) {}
+
+                    final refId = n.referenceId ?? '';
+                    final model = (n.referenceModel ?? '').toLowerCase();
+                    final isAnnouncement =
+                        refId.isNotEmpty && (model.contains('announce') || model.isEmpty);
+
+                    if (isAnnouncement) {
                       final annController = Get.isRegistered<AnnouncementController>()
                           ? Get.find<AnnouncementController>()
                           : Get.put(AnnouncementController());
 
-                      await annController.getAnnouncement(n.referenceId!);
-                      final fresh = annController.selectedAnnouncement.value;
+                      Map<String, dynamic>? notice;
 
-                      if (fresh != null) {
-                        Get.to(() => AnnouncementDetailPage(notice: fresh));
-                      } else {
-                        Get.snackbar('Error', 'Could not load announcement details');
+                      // 1. Try fetching the single announcement
+                      try {
+                        await annController.getAnnouncement(refId);
+                        final fetched = annController.selectedAnnouncement.value;
+                        if (fetched != null && _noticeId(fetched) == refId) notice = fetched;
+                      } catch (e) {
+                        debugPrint('getAnnouncement failed: $e');
                       }
+
+                      // 2. Fall back to the list the notice board already uses
+                      notice ??= annController.filteredAnnouncements
+                          .cast<Map<String, dynamic>?>()
+                          .firstWhere((a) => a != null && _noticeId(a) == refId,
+                          orElse: () => null);
+
+                      if (notice != null) {
+                        Get.to(() => AnnouncementDetailPage(notice: notice!));
+                        return;
+                      }
+                      debugPrint('Announcement $refId not found by fetch or in list');
                     } else if (n.path != null && n.path!.isNotEmpty) {
-                      Get.toNamed(n.path!); // fallback for other notification types
+                      Get.toNamed(n.path!);
+                      return;
                     }
-                  },
-                ),
+
+                    // Last resort: show the notification itself
+                    Get.to(() => NotificationDetailPage(notification: n));
+                  },                ),
               );
             },
           );
         }),
+      ),
+    );
+  }
+
+  String _noticeId(Map<String, dynamic> n) =>
+      (n['_id'] ?? n['id'] ?? '').toString();}
+
+class NotificationDetailPage extends StatelessWidget {
+  final AppNotification notification;
+  const NotificationDetailPage({super.key, required this.notification});
+
+  @override
+  Widget build(BuildContext context) {
+    final d = notification.createdAt;
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.black),
+        title: const Text('Notification',
+            style: TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.w700)),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(notification.title,
+                style: const TextStyle(
+                    fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+            const SizedBox(height: 6),
+            Text('${d.day}/${d.month}/${d.year}  ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}',
+                style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
+            const SizedBox(height: 20),
+            Text(notification.message,
+                style: const TextStyle(fontSize: 15, height: 1.6, color: Color(0xFF334155))),
+          ],
+        ),
       ),
     );
   }

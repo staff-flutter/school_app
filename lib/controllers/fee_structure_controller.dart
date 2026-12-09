@@ -319,6 +319,7 @@ class FeeStructureController extends GetxController {
     try {
       final response = await _apiService.get('/api/fee-config/get/$schoolId');
       if (response.data != null && response.data['ok'] == true) {
+        print('FEE CONFIG GET: ${response.data}');
         final data = response.data['data'];
         if (data != null && data['feeHeads'] is List) {
           return List<Map<String, dynamic>>.from(data['feeHeads']);

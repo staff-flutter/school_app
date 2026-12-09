@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart';
 import 'package:http/http.dart' as http;
+import 'package:school_app/screens/redeem_code_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../controllers/marks_controller.dart';
 import '../controllers/student_record_controller.dart';
@@ -85,6 +86,8 @@ class _StudentDetailViewState extends State<StudentDetailView> with SingleTicker
 
   final StudentRecordController _studentRecordController = Get.find<StudentRecordController>();
 
+  String? _recordId;
+  List<String> _unlockedModules = [];
   List<Map<String, dynamic>> _studentDocuments = [];
   String? _profileImageUrl;
   bool _isLoadingDocuments = false;
@@ -605,6 +608,8 @@ class _StudentDetailViewState extends State<StudentDetailView> with SingleTicker
             return raw.map((k, v) => MapEntry(k, (v as num?)?.toInt() ?? 0));
           }
           setState(() {
+            _recordId = data['_id']?.toString();
+            _unlockedModules = List<String>.from(data['unlockedModules'] ?? const []);
             _feeStructure = toIntMap(data['feeStructurev1'] ?? data['feeStructure']);
             _feePaid = toIntMap(data['feePaidv1'] ?? data['feePaid']);
             _feeDues = toIntMap(data['duesv1'] ?? data['dues']);
@@ -1379,6 +1384,55 @@ class _StudentDetailViewState extends State<StudentDetailView> with SingleTicker
       child: Column(
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Financial Summary',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: _DS.textPrimary,
+                ),
+              ),
+              if (_canActivate)
+                OutlinedButton.icon(
+                  onPressed: _openActivation,
+                  icon: const Icon(Icons.vpn_key_outlined, size: 14),
+                  label: const Text('Activate Modules'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _DS.primary,
+                    side: const BorderSide(color: _DS.border),
+                    textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(_DS.radiusSm),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (_unlockedModules.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: _unlockedModules
+                    .map((m) => Chip(
+                  label: Text(m, style: const TextStyle(fontSize: 11)),
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: _DS.successSoft,
+                  side: BorderSide.none,
+                ))
+                    .toList(),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Row(
             children: [
               Expanded(child: _feeSummaryCard('Total Fee', totalStructure, _DS.primary)),
               const SizedBox(width: 10),
@@ -1703,6 +1757,24 @@ class _StudentDetailViewState extends State<StudentDetailView> with SingleTicker
     );
   }
   final classHasSections = true.obs;
+
+  static const _activationRoles = {
+    'correspondent', 'administrator', 'accountant', 'principal', 'viceprincipal'
+  };
+
+  bool get _canActivate => _activationRoles
+      .contains(_authController.user.value?.role?.toLowerCase() ?? '');
+
+  Future<void> _openActivation() async {
+    final s = selectedStudent.value;
+    if (s == null) return;
+    await Get.to(() => RedeemCodePage(
+      studentId: s.id,
+      studentName: _fieldValues['Student Name'],
+      recordId: _recordId,
+    ));
+    _fetchFeeDetails(); // refresh unlocked modules after returning
+  }
 
   void _showClassFilterSheet(BuildContext context) {
     Get.bottomSheet(

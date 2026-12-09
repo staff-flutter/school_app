@@ -4,7 +4,9 @@ import 'package:get/get.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:school_app/screens/Attendence_page.dart';
 import '../controllers/announcement_controller.dart';
+import '../controllers/module_access_controller.dart';
 import '../controllers/school_controller.dart';
+import 'module_locked_page.dart';
 import 'parent_profile_page.dart';
 import 'profile_selection_page.dart';
 import 'student_profile_page.dart';
@@ -36,15 +38,18 @@ class HomePage extends StatefulWidget {
 
 
 class _HomePageState extends State<HomePage> {
+  final access = Get.put(ModuleAccessController());
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
-    // SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    //   statusBarColor: Colors.black, // transparent so AppBar image shows through
-    //   statusBarIconBrightness: Brightness.light, // dark icons (visible on light bg)
-    // ));
+    final children = Get.find<MyChildrenController>();
+    void reload() {
+      final id = children.selectedChild['_id']?.toString();
+      if (id != null) access.loadForStudent(id);
+    }
+    reload();
+    ever(children.selectedChild, (_) => reload());
   }
 
 
@@ -107,6 +112,7 @@ class _HomePageState extends State<HomePage> {
                             _buildHomeItem(
                               iconPath: 'assets/images/Attendance_icon.png',
                               label: 'Attendance',
+                              moduleKey: 'ATTENDANCE',
                               onTap: () => Get.to(() =>  const AttendancePage()),
                             ),
 
@@ -115,13 +121,17 @@ class _HomePageState extends State<HomePage> {
                             _buildHomeItem(
                               iconPath: 'assets/images/coin_transparent.png',
                               label: 'FeeDetails',
-                              onTap: () => Get.to(() =>  const FeeDetailsFirstPage()),                      ),
+                              onTap: () => Get.to(() => const FeeDetailsFirstPage())?.then((_) {
+                                final id = Get.find<MyChildrenController>().selectedChild['_id']?.toString();
+                                if (id != null) Get.find<ModuleAccessController>().loadForStudent(id);
+                              }),                    ),
 
                           // --------------------------------  MARK LIST PAGE  ----------------------------------------------
 
                             _buildHomeItem(
                               iconPath: 'assets/images/marklist_icon.png',
                               label: 'Marks List',
+                              moduleKey: 'MARKS',
                               onTap: () => Get.to(() =>  MarksList()),
                             ),
 
@@ -130,6 +140,7 @@ class _HomePageState extends State<HomePage> {
                             _buildHomeItem(
                               iconPath: 'assets/images/timetable_icon.png',
                               label: 'Timetable',
+                              moduleKey: 'TIMETABLE',
                               onTap: () => Get.to(() => MainWrapperWithNoNavBar(child: const TimeTablePage())),
                             ),
 
@@ -138,6 +149,7 @@ class _HomePageState extends State<HomePage> {
                             _buildHomeItem(
                               iconPath: 'assets/images/clubs&activities_icon.png',
                               label: 'Clubs & Activities',
+                              moduleKey: 'CLUB',
                               onTap: () => Get.to(() => const ClubAndActivitiesPage()),
                             ),
 
@@ -146,6 +158,7 @@ class _HomePageState extends State<HomePage> {
                             _buildHomeItem(
                               iconPath: 'assets/images/homework_icon.png',
                               label: 'Homework',
+                              moduleKey: 'HOMEWORK',
                               onTap: () => Get.to(() =>const AssignmentUI()),
                             ),
 
@@ -176,6 +189,7 @@ class _HomePageState extends State<HomePage> {
                             _buildHomeItem(
                               iconPath: 'assets/images/noticeboard_icon.png',
                               label: 'Notice Board',
+                              moduleKey: 'ANNOUNCEMENT',
                               onTap: () => Get.to(
                                     () => const NoticeBoardScreenUi(),
                                 binding: BindingsBuilder(() {
@@ -223,25 +237,39 @@ Widget _buildHomeItem({
   required String iconPath,
   required String label,
   required VoidCallback onTap,
+  String? moduleKey,
 }) {
-  return Column(
+  Widget tile(bool locked) => Column(
     key: key,
     children: [
       Material(
-        color: Colors.transparent, // Required so the ripple isn't hidden
+        color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(15),
-          // Higher opacity makes it visible even on fast taps
           splashColor: Colors.blue.withOpacity(0.2),
           highlightColor: Colors.blue.withOpacity(0.1),
           onTap: () async {
-            // This 150ms delay is the "magic" that makes the ripple visible
             await Future.delayed(const Duration(milliseconds: 150));
-            onTap();
+            if (locked) {
+              Get.to(() => ModuleLockedPage(moduleName: label));
+            } else {
+              onTap();
+            }
           },
           child: Padding(
-            padding: const EdgeInsets.all(10.0), // Bigger tap area
-            child: Image.asset(iconPath, width: 40, height: 40),
+            padding: const EdgeInsets.all(10.0),
+            child: Stack(clipBehavior: Clip.none, children: [
+              Opacity(
+                opacity: locked ? 0.4 : 1,
+                child: Image.asset(iconPath, width: 40, height: 40),
+              ),
+              if (locked)
+                const Positioned(
+                  right: -4,
+                  bottom: -4,
+                  child: Icon(Icons.lock, size: 16, color: Colors.black54),
+                ),
+            ]),
           ),
         ),
       ),
@@ -249,4 +277,9 @@ Widget _buildHomeItem({
       Text(label, style: const TextStyle(fontSize: 10)),
     ],
   );
+
+  if (moduleKey == null) return tile(false);   // no Obx for ungated tiles
+
+  final access = Get.find<ModuleAccessController>();
+  return Obx(() => tile(!access.isUnlocked(moduleKey)));
 }

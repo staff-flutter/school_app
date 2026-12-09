@@ -2,10 +2,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get/get_core/src/get_main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../controllers/auth_controller.dart';
 import '../models/user_model.dart';
 import '../main.dart' show bootstrapFuture;
+import 'onboarding screen1.dart';
+import 'onboarding_screen_for_daily_grades.dart';
 
 class DynamicSchoolSplashScreen extends StatefulWidget {
   const DynamicSchoolSplashScreen({super.key});
@@ -83,6 +86,7 @@ class _DynamicSchoolSplashScreenState extends State<DynamicSchoolSplashScreen>
       final token = controller.storage.read('token');
       final userData = controller.storage.read('user');
 
+      // 1. Logged-in user → dashboard (skip onboarding entirely)
       if (token != null && userData != null) {
         final userRole = controller.user.value?.role?.toLowerCase();
         const restrictedRoles = ['accountant', 'parent'];
@@ -98,12 +102,21 @@ class _DynamicSchoolSplashScreenState extends State<DynamicSchoolSplashScreen>
           return;
         }
       }
+
+      // 2. Not logged in → show onboarding only on first install
+      final prefs = await SharedPreferences.getInstance();
+      final isFirstTime = prefs.getBool('isFirstTime') ?? true;
+      if (isFirstTime) {
+        Get.offAll(() => const OnboardingScreen());
+        return;
+      }
+
+      // 3. Not first time, not logged in → login
       Get.offAllNamed('/login');
     } catch (e) {
       Get.offAllNamed('/login');
     }
-  }
-  @override
+  }  @override
   void dispose() {
     _controller.dispose();
     super.dispose();

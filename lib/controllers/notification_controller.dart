@@ -23,7 +23,7 @@ class NotificationController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    fetchNotifications();
+    WidgetsBinding.instance.addPostFrameCallback((_) => fetchNotifications());
     fetchUnreadCount();
   }
 
